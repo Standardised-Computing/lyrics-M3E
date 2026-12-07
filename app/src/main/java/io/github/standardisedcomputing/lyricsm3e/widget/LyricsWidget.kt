@@ -34,8 +34,8 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
+import io.github.standardisedcomputing.lyricsm3e.LyricsApplication
 import io.github.standardisedcomputing.lyricsm3e.MainActivity
-import io.github.standardisedcomputing.lyricsm3e.appContainer
 import io.github.standardisedcomputing.lyricsm3e.ui.theme.WidgetPalette
 import io.github.standardisedcomputing.lyricsm3e.ui.theme.resolveWidgetPaletteForRender
 
@@ -50,6 +50,9 @@ import io.github.standardisedcomputing.lyricsm3e.ui.theme.resolveWidgetPaletteFo
  */
 class LyricsWidget : GlanceAppWidget() {
 
+    /** Preview/test state override used by providePreview when set. */
+    internal var previewState: LyricsWidgetState? = null
+
     override val sizeMode: SizeMode = SizeMode.Responsive(
         setOf(
             DpSize(120.dp, 120.dp),
@@ -62,11 +65,28 @@ class LyricsWidget : GlanceAppWidget() {
         context: Context,
         id: GlanceId,
     ) {
-        val container = context.appContainer()
         val widgetId = runCatching { GlanceAppWidgetManager(context).getAppWidgetId(id) }
             .getOrDefault(0)
-        val state = container.widgetSnapshotStore.load() ?: LyricsWidgetState()
-        val config = container.widgetConfigurationRepository.get(widgetId)
+        provideWidget(context, widgetId)
+    }
+
+    // Glance previews (Studio widget preview, Paparazzi vision tests) call
+    // providePreview instead of provideGlance; render the same content.
+    override suspend fun providePreview(
+        context: Context,
+        appWidgetId: Int,
+    ) {
+        provideWidget(context, appWidgetId)
+    }
+
+    private suspend fun provideWidget(
+        context: Context,
+        widgetId: Int,
+    ) {
+        // Resilient cast: Studio/Paparazzi previews run without LyricsApplication.
+        val container = (context.applicationContext as? LyricsApplication)?.container
+        val state = previewState ?: container?.widgetSnapshotStore?.load() ?: LyricsWidgetState()
+        val config = container?.widgetConfigurationRepository?.get(widgetId) ?: WidgetConfig(widgetId)
         val systemInDark = (context.resources.configuration.uiMode and
             Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         // A per-widget explicit theme overrides the app-wide preference.
@@ -92,7 +112,7 @@ class LyricsWidgetReceiver : GlanceAppWidgetReceiver() {
 }
 
 @Composable
-private fun WidgetContent(
+internal fun WidgetContent(
     state: LyricsWidgetState,
     config: WidgetConfig,
     palette: WidgetPalette,

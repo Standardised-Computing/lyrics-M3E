@@ -20,7 +20,13 @@ class PlayPauseActionCallback : ActionCallback {
         parameters: ActionParameters,
     ) {
         val result = context.appContainer().playbackController.togglePlayback()
-        result.exceptionOrNull()?.let { Log.w(TAG, "togglePlayback failed", it) }
+        result.exceptionOrNull()?.let { error ->
+            Log.w(TAG, "togglePlayback failed", error)
+            context.appContainer().crashReporter.breadcrumb(
+                "widget-action",
+                "togglePlayback failed: ${error.javaClass.simpleName}",
+            )
+        }
     }
 }
 
@@ -31,7 +37,13 @@ class PreviousActionCallback : ActionCallback {
         parameters: ActionParameters,
     ) {
         val result = context.appContainer().playbackController.skipPrevious()
-        result.exceptionOrNull()?.let { Log.w(TAG, "skipPrevious failed", it) }
+        result.exceptionOrNull()?.let { error ->
+            Log.w(TAG, "skipPrevious failed", error)
+            context.appContainer().crashReporter.breadcrumb(
+                "widget-action",
+                "skipPrevious failed: ${error.javaClass.simpleName}",
+            )
+        }
     }
 }
 
@@ -42,7 +54,13 @@ class NextActionCallback : ActionCallback {
         parameters: ActionParameters,
     ) {
         val result = context.appContainer().playbackController.skipNext()
-        result.exceptionOrNull()?.let { Log.w(TAG, "skipNext failed", it) }
+        result.exceptionOrNull()?.let { error ->
+            Log.w(TAG, "skipNext failed", error)
+            context.appContainer().crashReporter.breadcrumb(
+                "widget-action",
+                "skipNext failed: ${error.javaClass.simpleName}",
+            )
+        }
     }
 }
 
