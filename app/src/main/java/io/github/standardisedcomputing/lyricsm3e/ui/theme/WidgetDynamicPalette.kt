@@ -21,7 +21,10 @@ fun dynamicWidgetPalette(
 
     fun systemColor(resourceId: Int): Color = Color(context.getColor(resourceId))
 
-    return if (systemInDark) {
+    // Some environments (previews, OEM skins) lack system dynamic colours;
+    // fall back to the static palette instead of failing the composition.
+    val dynamic = runCatching {
+        if (systemInDark) {
         WidgetPalette(
             background = systemColor(android.R.color.system_neutral1_900),
             onBackground = systemColor(android.R.color.system_neutral1_50),
@@ -37,7 +40,9 @@ fun dynamicWidgetPalette(
             inactiveLyric = systemColor(android.R.color.system_neutral1_700),
             secondaryText = systemColor(android.R.color.system_neutral1_600),
         )
+        }
     }
+    return dynamic.getOrElse { resolveWidgetPalette(WidgetThemeMode.SYSTEM, systemInDark) }
 }
 
 /**

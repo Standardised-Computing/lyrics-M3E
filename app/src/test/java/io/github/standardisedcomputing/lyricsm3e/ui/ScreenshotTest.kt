@@ -21,6 +21,12 @@ import io.github.standardisedcomputing.lyricsm3e.ui.player.PlayerContent
 import io.github.standardisedcomputing.lyricsm3e.ui.player.PlayerUiState
 import io.github.standardisedcomputing.lyricsm3e.ui.settings.SettingsScreen
 import io.github.standardisedcomputing.lyricsm3e.ui.theme.LyricsM3ETheme
+import io.github.standardisedcomputing.lyricsm3e.widget.LyricsWidgetState
+import io.github.standardisedcomputing.lyricsm3e.widget.WidgetThemeMode
+import io.github.standardisedcomputing.lyricsm3e.widget.LyricsWidget
+import androidx.glance.appwidget.composeForPreview
+import kotlinx.coroutines.runBlocking
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
@@ -206,5 +212,340 @@ class ScreenshotTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun widgetOnHomeScreen() {
+        val context = paparazzi.context
+        val density = context.resources.displayMetrics.density
+        val info = android.appwidget.AppWidgetProviderInfo().apply {
+            provider = android.content.ComponentName(
+                context,
+                io.github.standardisedcomputing.lyricsm3e.widget.LyricsWidgetReceiver::class.java,
+            )
+            // AppWidgetProviderInfo dimensions are pixels, not dp.
+            minWidth = (350 * density).toInt()
+            minHeight = (205 * density).toInt()
+            minResizeWidth = (350 * density).toInt()
+            minResizeHeight = (205 * density).toInt()
+            targetCellWidth = 4
+            targetCellHeight = 3
+            initialLayout = io.github.standardisedcomputing.lyricsm3e.R.layout.widget_initial_layout
+            previewLayout = initialLayout
+            resizeMode = android.appwidget.AppWidgetProviderInfo.RESIZE_BOTH
+            widgetCategory = android.appwidget.AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN
+        }
+        val widget = LyricsWidget().apply {
+            previewState = LyricsWidgetState(
+                trackTitle = "bad guy",
+                artist = "Billie Eilish",
+                previousLines = demoLyrics().lines.take(2).map { it.text },
+                currentLine = demoLyrics().lines[2].text,
+                nextLines = demoLyrics().lines.drop(3).take(2).map { it.text },
+                isPlaying = true,
+                hasLyrics = true,
+                playbackAvailable = true,
+                themeMode = WidgetThemeMode.DARK,
+                dynamicColor = false,
+            )
+        }
+        val remoteViews = runBlocking { widget.composeForPreview(context, 1, info) }
+        paparazzi.snapshot(buildHomeScreen(context, remoteViews))
+    }
+}
+
+/** Simulated launcher home screen hosting the real Glance widget RemoteViews. */
+private fun buildHomeScreen(
+    context: android.content.Context,
+    widgetRemoteViews: android.widget.RemoteViews,
+): android.view.View {
+    val density = context.resources.displayMetrics.density
+    fun dp(value: Float): Int = (value * density).roundToInt()
+
+    fun roundedRect(color: Int, cornerDp: Float) = android.graphics.drawable.GradientDrawable().apply {
+        shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+        cornerRadius = dp(cornerDp).toFloat()
+        setColor(color)
+    }
+
+    fun circle(color: Int) = android.graphics.drawable.GradientDrawable().apply {
+        shape = android.graphics.drawable.GradientDrawable.OVAL
+        setColor(color)
+    }
+
+    fun label(text: String, sizeSp: Float, color: Int, bold: Boolean = false): android.widget.TextView =
+        android.widget.TextView(context).apply {
+            this.text = text
+            textSize = sizeSp
+            setTextColor(color)
+            if (bold) typeface = android.graphics.Typeface.DEFAULT_BOLD
+        }
+
+    fun appIcon(labelText: String, color: Int, showLabel: Boolean): android.view.View {
+        val cell = android.widget.LinearLayout(context).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER_HORIZONTAL
+        }
+        val tile = android.widget.FrameLayout(context).apply {
+            background = roundedRect(color, 16f)
+            layoutParams = android.view.ViewGroup.LayoutParams(dp(56f), dp(56f))
+        }
+        tile.addView(
+            android.widget.TextView(context).apply {
+                text = labelText.first().toString()
+                textSize = 22f
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+                setTextColor(android.graphics.Color.WHITE)
+                gravity = android.view.Gravity.CENTER
+                layoutParams = android.view.ViewGroup.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                )
+            },
+        )
+        cell.addView(tile)
+        if (showLabel) {
+            cell.addView(
+                label(labelText, 11f, android.graphics.Color.WHITE).apply {
+                    layoutParams = android.widget.LinearLayout.LayoutParams(
+                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ).apply { topMargin = dp(4f) }
+                },
+            )
+        }
+        cell.layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f)
+        return cell
+    }
+
+    fun iconRow(icons: List<Pair<String, Int>>, showLabels: Boolean = true): android.view.View {
+        val row = android.widget.LinearLayout(context).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+            )
+        }
+        icons.forEach { (name, color) -> row.addView(appIcon(name, color, showLabels)) }
+        return row
+    }
+
+    fun signalBars(): android.view.View {
+        val bars = android.widget.LinearLayout(context).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.BOTTOM
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { marginEnd = dp(6f) }
+        }
+        listOf(4f, 6f, 8f, 11f).forEach { barHeight ->
+            bars.addView(
+                android.view.View(context).apply {
+                    background = roundedRect(android.graphics.Color.WHITE, 1f)
+                    layoutParams = android.widget.LinearLayout.LayoutParams(dp(3f), dp(barHeight)).apply {
+                        marginEnd = if (barHeight == 11f) 0 else dp(2f)
+                    }
+                },
+            )
+        }
+        return bars
+    }
+
+    fun battery(): android.view.View {
+        val outer = android.widget.FrameLayout(context).apply {
+            layoutParams = android.widget.LinearLayout.LayoutParams(dp(24f), dp(12f))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadius = dp(4f).toFloat()
+                setStroke(dp(1f), android.graphics.Color.argb(200, 255, 255, 255))
+                setColor(android.graphics.Color.TRANSPARENT)
+            }
+        }
+        outer.addView(
+            android.view.View(context).apply {
+                background = roundedRect(android.graphics.Color.WHITE, 2f)
+                layoutParams = android.widget.FrameLayout.LayoutParams(
+                    dp(15f),
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                ).apply {
+                    setMargins(dp(2f), dp(2f), 0, dp(2f))
+                }
+            },
+        )
+        return outer
+    }
+
+    val column = android.widget.LinearLayout(context).apply {
+        orientation = android.widget.LinearLayout.VERTICAL
+        layoutParams = android.view.ViewGroup.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+        )
+        setPadding(dp(18f), dp(14f), dp(18f), dp(14f))
+    }
+
+    // Status bar
+    val statusRow = android.widget.LinearLayout(context).apply {
+        orientation = android.widget.LinearLayout.HORIZONTAL
+        gravity = android.view.Gravity.CENTER_VERTICAL
+        layoutParams = android.widget.LinearLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+        )
+    }
+    statusRow.addView(label("9:41", 14f, android.graphics.Color.WHITE, bold = true))
+    statusRow.addView(
+        android.view.View(context).apply {
+            layoutParams = android.widget.LinearLayout.LayoutParams(0, 1, 1f)
+        },
+    )
+    statusRow.addView(signalBars())
+    statusRow.addView(label("5G", 11f, android.graphics.Color.WHITE, bold = true).apply {
+        layoutParams = android.widget.LinearLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+        ).apply { marginEnd = dp(6f) }
+    })
+    statusRow.addView(battery())
+    column.addView(statusRow)
+
+    column.addView(
+        android.view.View(context).apply {
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(24f),
+            )
+        },
+    )
+
+    // Widget
+    val widgetHolder = android.widget.FrameLayout(context).apply {
+        layoutParams = android.widget.LinearLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            dp(205f),
+        )
+        background = roundedRect(0xFF141218.toInt(), 24f)
+        outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+        clipToOutline = true
+    }
+    val widgetView = widgetRemoteViews.apply(context, widgetHolder)
+    widgetHolder.addView(
+        widgetView,
+        android.widget.FrameLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+        ),
+    )
+    column.addView(widgetHolder)
+
+    column.addView(
+        android.view.View(context).apply {
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(30f),
+            )
+        },
+    )
+
+    column.addView(
+        iconRow(
+            listOf(
+                "Messages" to 0xFF34C759.toInt(),
+                "Photos" to 0xFFFB8C00.toInt(),
+                "Camera" to 0xFF616161.toInt(),
+                "Maps" to 0xFF1E88E5.toInt(),
+            ),
+        ),
+    )
+    column.addView(
+        android.view.View(context).apply {
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(18f),
+            )
+        },
+    )
+    column.addView(
+        iconRow(
+            listOf(
+                "Clock" to 0xFF212121.toInt(),
+                "Files" to 0xFF8E24AA.toInt(),
+                "Notes" to 0xFFF9A825.toInt(),
+                "Health" to 0xFFE53935.toInt(),
+            ),
+        ),
+    )
+
+    // Weight spacer pushes dock to the bottom
+    column.addView(
+        android.view.View(context).apply {
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                0,
+                1f,
+            )
+        },
+    )
+
+    // Page dots
+    val dots = android.widget.LinearLayout(context).apply {
+        orientation = android.widget.LinearLayout.HORIZONTAL
+        gravity = android.view.Gravity.CENTER_HORIZONTAL
+        layoutParams = android.widget.LinearLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+        )
+    }
+    listOf(18f to android.graphics.Color.WHITE, 6f to android.graphics.Color.argb(115, 255, 255, 255), 6f to android.graphics.Color.argb(115, 255, 255, 255))
+        .forEachIndexed { index, (widthDp, dotColor) ->
+            dots.addView(
+                android.view.View(context).apply {
+                    background = circle(dotColor)
+                    layoutParams = android.widget.LinearLayout.LayoutParams(dp(widthDp), dp(6f)).apply {
+                        if (index > 0) marginStart = dp(6f)
+                    }
+                },
+            )
+        }
+    column.addView(dots)
+
+    column.addView(
+        android.view.View(context).apply {
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(12f),
+            )
+        },
+    )
+
+    // Dock
+    val dock = android.widget.LinearLayout(context).apply {
+        orientation = android.widget.LinearLayout.HORIZONTAL
+        background = roundedRect(android.graphics.Color.argb(36, 255, 255, 255), 28f)
+        setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
+        layoutParams = android.widget.LinearLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+        )
+    }
+    listOf(
+        "Phone" to 0xFF34C759.toInt(),
+        "Browser" to 0xFF1E88E5.toInt(),
+        "Chat" to 0xFFFB8C00.toInt(),
+        "Songs" to 0xFF6750A4.toInt(),
+    ).forEach { (name, color) -> dock.addView(appIcon(name, color, showLabel = false)) }
+    column.addView(dock)
+
+    return android.widget.FrameLayout(context).apply {
+        layoutParams = android.view.ViewGroup.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+        )
+        background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            intArrayOf(0xFF2B1B4D.toInt(), 0xFF6750A4.toInt(), 0xFF1B3A5C.toInt()),
+        )
+        addView(column)
     }
 }

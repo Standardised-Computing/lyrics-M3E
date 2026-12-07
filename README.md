@@ -13,13 +13,17 @@ service (see `docs/POWER.md`).
 
 Rendered off-screen by Paparazzi vision tests (`ui/ScreenshotTest`, goldens in
 `app/src/test/snapshots`) — regenerate with
-`scripts/gradle-nix.sh :app:recordPaparazziDebug`:
+`scripts/gradle-nix.sh :app:recordPaparazziDebug`. The home-screen shot hosts
+the real Glance widget RemoteViews (via Glance's preview composition) on a
+simulated launcher background:
 
 | Player (dark, word highlighting) | Onboarding |
 | --- | --- |
 | <img src="docs/screenshots/player.png" width="260" alt="Full-screen player showing karaoke lyrics with the active line and current word highlighted"> | <img src="docs/screenshots/onboarding.png" width="260" alt="Onboarding screen explaining notification-listener access"> |
 | Settings | No-access empty state |
 | <img src="docs/screenshots/settings.png" width="260" alt="Settings screen with appearance, lyrics and privacy sections"> | <img src="docs/screenshots/player-no-access.png" width="260" alt="Player empty state prompting to grant notification access"> |
+| Widget on a home screen | Lyric rows (dark) |
+| <img src="docs/screenshots/widget-home-screen.png" width="260" alt="Home screen with the Lyrics M3E Glance widget showing the current track and highlighted lyric line"> | <img src="docs/screenshots/lyrics-dark.png" width="260" alt="Lyric rows in dark theme with the active line and current word highlighted"> |
 
 ## Features
 
