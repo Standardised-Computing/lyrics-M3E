@@ -29,6 +29,7 @@ class CachePrunerTest {
         override suspend fun getLyrics(trackKey: String): Lyrics? = null
         override suspend fun put(track: Track, lyrics: Lyrics, rawContent: String) = Unit
         override suspend fun delete(trackKey: String) = Unit
+        override suspend fun clearAll(): Int = 0
         override suspend fun pruneFetchedBefore(cutoffEpochMs: Long): Int {
             pruneCutoffs += cutoffEpochMs
             return 0

@@ -23,6 +23,9 @@ interface LyricsCache {
 
     suspend fun delete(trackKey: String)
 
+    /** Removes every cached lyrics row, failure and track; returns lyrics deleted. */
+    suspend fun clearAll(): Int
+
     suspend fun pruneFetchedBefore(cutoffEpochMs: Long): Int
 
     suspend fun getFailure(trackKey: String): LookupFailure?

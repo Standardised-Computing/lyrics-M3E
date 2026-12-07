@@ -3,48 +3,87 @@
 Android home-screen karaoke lyrics widget (Material 3 Expressive), detecting
 playback from the active Android media session (Spotify first) and showing
 line-synchronised lyrics from LRCLIB in small, medium and large Glance
-widgets, plus a full-screen Compose lyrics player.
+widgets, plus a full-screen Compose lyrics player with word-level
+highlighting. No album artwork, no audio recording, no account, no
+analytics — and battery is a design constraint, not an afterthought:
+event-driven updates only, no polling, no wakelocks, no foreground
+service (see `docs/POWER.md`).
 
-## Implementation status
+## Features
 
-This repository is being built as a stack of pull requests (PR0–PR10, see
-`planning/android-karaoke-lyrics-widget-plan.md` locally). Each PR targets the
-previous PR's branch; merge from the bottom of the stack up.
+- **Home-screen widget** (small/medium/large): previous/current/next lines
+  with the active line dominant, previous/play-pause/next controls, tap to
+  open the player, loading/empty/no-playback states. Updates happen only
+  when the visible line or play state changes.
+- **Full-screen player**: smooth auto-follow scrolling, word-level
+  highlighting when word timestamps exist, manual-scroll suspension with
+  "Return to current lyric", seek slider and transport controls.
+- **Playback detection**: `MediaSessionManager` + a system-bound
+  `NotificationListenerService` (the only way Android authorises session
+  access). Spotify preferred when several players are active; a preferred
+  player can be pinned in Settings.
+- **Lyrics**: LRCLIB (documented public API) with deterministic candidate
+  matching, LRC / enhanced-LRC / TTML / plain-text parsing, Room caching
+  for offline use, negative caching, and bounded retries.
+- **Theming**: Material 3 Expressive (`MaterialExpressiveTheme`, expressive
+  motion, 8-size shapes) with dynamic wallpaper colour on Android 12+ in
+  both the app and the widget; light/dark/system/forced modes in Settings.
+- **Privacy**: notification access is used only to read the current media
+  session. Nothing is recorded, uploaded, or tracked. Only track
+  title/artist/duration leave the device (to LRCLIB, over HTTPS).
 
-| PR | Scope | Base |
-| --- | --- | --- |
-| PR0 | Repository scaffold, Nix dev shell, Gradle/Kotlin baseline | `main` |
-| PR1 | Domain models and Room/DataStore persistence | PR0 |
-| PR2 | Playback monitoring (media sessions) | PR1 |
-| PR3 | Lyrics provider (LRCLIB) and parsers | PR2 |
-| PR4 | Synchronisation engine (clock + active line) | PR3 |
-| PR5 | Shared widget state and update scheduler | PR4 |
-| PR6 | Glance widget (small/medium/large) | PR5 |
-| PR7 | Material 3 Expressive design system | PR6 |
-| PR8 | Full-screen lyrics player | PR7 |
-| PR9 | Power and reliability hardening | PR8 |
-| PR10 | Release readiness (onboarding, settings, CI) | PR9 |
+## Build
 
-## Development
-
-Everything runs headlessly inside the Nix dev shell — no Android Studio, no
-emulator window:
+Everything runs headlessly in the Nix dev shell (JDK 21 + Android SDK 36/37,
+no emulator or GUI):
 
 ```bash
-nix develop   # or: direnv allow .  (loads .envrc -> use flake)
+nix develop        # or: direnv allow .
 scripts/gradle-nix.sh :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+scripts/audit-power.sh   # static power/privacy audit (incl. merged manifest)
 ```
 
 `scripts/gradle-nix.sh` wraps `./gradlew`, adding the aapt2 override AGP 9
-needs on NixOS (see `docs/DECISIONS.md`).
+needs on NixOS. Release:
 
-The flake pins JDK 21 and an Android SDK (platform 36, build-tools 36.0.0)
-and exports `ANDROID_HOME`; Gradle itself comes from the committed wrapper.
+```bash
+scripts/gradle-nix.sh :app:assembleRelease   # unsigned until a keystore is configured
+```
 
-## Design principles
+CI (`.github/workflows/android.yml`) runs the same commands in the Nix
+shell on every push/PR.
 
-- The playback engine knows the current position; the synchroniser knows the
-  active lyric; the widget only renders meaningful state changes.
-- No polling, no permanent wakelock, no foreground service for widget
-  freshness. Widgets update at line granularity, never per frame/word.
-- No album artwork. No audio recording. No listening-history uploads.
+## Architecture
+
+```
+Spotify / other players
+        │  MediaSessionManager + MediaController callbacks (no polling)
+        ▼
+MediaSessionRepository ──► PlaybackClock ──► LyricsSynchronizer ──► active line/word
+        │                        ▲                    │
+        │                        │            LyricsRepository ──► LRCLIB / Room cache
+        ▼                        │                    ▼
+   WidgetStateRepository ────────┴──► LyricsWidgetState (deduped, boundary-scheduled)
+        │                                        │
+        ├──────────────► Glance widget           └────► Compose player (50 ms ticker only while visible)
+```
+
+Key docs: `docs/DECISIONS.md` (toolchain/architecture decisions),
+`docs/POWER.md` (power guarantees + device measurement protocol),
+`docs/STATUS.md` (plan Definition-of-Done mapping and known limitations).
+
+## Implementation stack
+
+Built as stacked PRs PR0–PR10 (each targeting the previous branch; merge
+bottom-up): scaffold/Nix → persistence → playback → LRCLIB/parsers →
+synchronisation → widget state → Glance widget → M3E theme → full player →
+hardening → release readiness. Original plan: `planning/` (local).
+
+## Limitations
+
+- Device verification (live Spotify sessions, launcher rendering, battery
+  numbers) is pending a hardware pass — see `docs/STATUS.md`.
+- LRCLIB coverage varies by track; misses show a no-lyrics state.
+- Widgets follow Android's line-level update model: discrete line changes,
+  never per-frame animation (smooth word highlighting lives in the
+  full-screen player).

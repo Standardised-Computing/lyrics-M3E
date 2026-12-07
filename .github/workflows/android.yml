@@ -1,0 +1,26 @@
+name: Android
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@v23
+
+      - name: Unit tests, lint, debug + release builds
+        run: |
+          nix develop --command bash -c \
+            'scripts/gradle-nix.sh :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease --console=plain'
+
+      - name: Power audit
+        run: nix develop --command ./scripts/audit-power.sh

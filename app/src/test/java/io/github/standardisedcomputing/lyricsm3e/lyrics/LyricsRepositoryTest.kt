@@ -46,6 +46,7 @@ class LyricsRepositoryTest {
         }
 
         override suspend fun pruneFetchedBefore(cutoffEpochMs: Long): Int = 0
+        override suspend fun clearAll(): Int { val n = lyricsByKey.size; lyricsByKey.clear(); failuresByKey.clear(); return n }
 
         override suspend fun getFailure(trackKey: String): LookupFailure? = failuresByKey[trackKey]
 

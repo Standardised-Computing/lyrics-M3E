@@ -17,6 +17,9 @@ interface TrackDao {
 
     @Query("DELETE FROM tracks WHERE lastSeenAtEpochMs < :cutoffEpochMs")
     suspend fun deleteLastSeenBefore(cutoffEpochMs: Long): Int
+
+    @Query("DELETE FROM tracks")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -59,6 +62,9 @@ interface LyricsDao {
     @Query("DELETE FROM lyrics WHERE fetchedAtEpochMs < :cutoffEpochMs")
     suspend fun deleteFetchedBefore(cutoffEpochMs: Long): Int
 
+    @Query("DELETE FROM lyrics")
+    suspend fun deleteAllLyrics(): Int
+
     @Query("SELECT COUNT(*) FROM lyrics")
     suspend fun count(): Int
 }
@@ -76,4 +82,7 @@ interface LookupFailureDao {
 
     @Query("DELETE FROM lookup_failures WHERE lastAttemptAtEpochMs < :cutoffEpochMs")
     suspend fun deleteAttemptedBefore(cutoffEpochMs: Long): Int
+
+    @Query("DELETE FROM lookup_failures")
+    suspend fun deleteAll()
 }

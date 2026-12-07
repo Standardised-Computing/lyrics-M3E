@@ -85,6 +85,19 @@ class RoomLyricsCache(
         }
     }
 
+    override suspend fun clearAll(): Int = withContext(ioDispatcher) {
+        try {
+            val deleted = database.lyricsDao().deleteAllLyrics()
+            database.lookupFailureDao().deleteAll()
+            database.trackDao().deleteAll()
+            deleted
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: SQLiteException) {
+            throw DataError.Local(e)
+        }
+    }
+
     override suspend fun pruneFetchedBefore(cutoffEpochMs: Long): Int = withContext(ioDispatcher) {
         try {
             val lyricsDeleted = database.lyricsDao().deleteFetchedBefore(cutoffEpochMs)

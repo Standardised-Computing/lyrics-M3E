@@ -54,6 +54,7 @@ class LyricsPlayerViewModelTest {
             lyricsByKey.remove(trackKey); failuresByKey.remove(trackKey)
         }
         override suspend fun pruneFetchedBefore(cutoffEpochMs: Long): Int = 0
+        override suspend fun clearAll(): Int { val n = lyricsByKey.size; lyricsByKey.clear(); failuresByKey.clear(); return n }
         override suspend fun getFailure(trackKey: String): LookupFailure? = failuresByKey[trackKey]
         override suspend fun recordFailure(failure: LookupFailure) { failuresByKey[failure.trackKey] = failure }
         override suspend fun clearFailure(trackKey: String) { failuresByKey.remove(trackKey) }
