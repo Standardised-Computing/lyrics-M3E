@@ -134,6 +134,47 @@ class WidgetStateRepositoryTest {
     }
 
     @Test
+    fun `playback becoming unavailable clears widget lyrics`() = runTest {
+        // Simulates permission revocation / session loss: the playback layer
+        // publishes an unavailable snapshot and stale lyrics must not linger.
+        var fakeNow = 10_000L
+        val track = Track("Song", "Artist", durationMs = 200_000L, packageName = "com.spotify.music")
+        val playback = MutableStateFlow(
+            PlaybackSnapshot(
+                track = track,
+                status = PlaybackStatus.PLAYING,
+                positionMs = 1_500L,
+                sampledAtElapsedMs = 10_000L,
+                speed = 1f,
+                available = true,
+            ),
+        )
+        val repository = WidgetStateRepository(
+            playbackSnapshots = playback,
+            lyricsRepository = LyricsRepository(
+                FakeCache(),
+                listOf(providerFor("[00:01.00]line one\n[00:04.00]line two")),
+            ),
+            preferencesRepository = FakePreferences(),
+            nowElapsedMs = { fakeNow },
+            scope = backgroundScope,
+        )
+        repository.start()
+        runCurrent()
+        assertEquals("line one", repository.states.value.currentLine)
+        assertTrue(repository.states.value.hasLyrics)
+
+        playback.value = PlaybackSnapshot() // unavailable: cleared, no track
+        runCurrent()
+
+        val state = repository.states.value
+        assertFalse(state.playbackAvailable)
+        assertFalse(state.hasLyrics)
+        assertEquals(null, state.currentLine)
+        repository.stop()
+    }
+
+    @Test
     fun `track change drops previous track lyrics instead of flashing them`() = runTest {
         var fakeNow = 10_000L
         val trackA = Track("Song A", "Artist", durationMs = 200_000L, packageName = "com.spotify.music")

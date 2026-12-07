@@ -168,14 +168,15 @@ class LyricsRepository(
     }
 
     private suspend fun withRetry(block: suspend () -> Result<List<LyricsCandidate>>): Result<List<LyricsCandidate>> {
-        var attempt = 1
-        while (true) {
+        var lastResult: Result<List<LyricsCandidate>>? = null
+        for (attempt in 1..maxAttemptsPerProvider.coerceAtLeast(1)) {
             val result = block()
+            lastResult = result
             val error = result.exceptionOrNull() ?: return result
             if (attempt >= maxAttemptsPerProvider || !isRetryable(error)) return result
             sleeper(BASE_BACKOFF_MS shl (attempt - 1))
-            attempt++
         }
+        return lastResult ?: Result.failure(DataError.Network(IOException("No attempt executed")))
     }
 
     private fun isRetryable(error: Throwable): Boolean = when (error) {

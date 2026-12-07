@@ -3,6 +3,7 @@ package io.github.standardisedcomputing.lyricsm3e
 import android.content.ComponentName
 import android.content.Context
 import androidx.room.Room
+import io.github.standardisedcomputing.lyricsm3e.data.CachePruner
 import io.github.standardisedcomputing.lyricsm3e.data.database.LyricsDatabase
 import io.github.standardisedcomputing.lyricsm3e.data.database.LyricsMigrations
 import io.github.standardisedcomputing.lyricsm3e.data.datastore.DataStorePreferencesRepository
@@ -50,7 +51,7 @@ class AppContainer(context: Context) {
         "lyrics.db",
     ).addMigrations(*LyricsMigrations.all).build()
 
-    private val lyricsCache = RoomLyricsCache(database)
+    val lyricsCache = RoomLyricsCache(database)
 
     val preferencesRepository = DataStorePreferencesRepository(appContext)
 
@@ -100,6 +101,7 @@ class AppContainer(context: Context) {
     )
 
     init {
+        scope.launch { CachePruner(appContext, lyricsCache).maybePrune() }
         widgetStateRepository.start()
         scope.launch {
             // Persist only material changes (track/play-state/theme): line-only
