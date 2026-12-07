@@ -22,6 +22,7 @@ object WidgetStateReducer {
         themeMode: WidgetThemeMode,
         lineCount: Int,
         expectedTrackKey: String?,
+        dynamicColor: Boolean = true,
     ): LyricsWidgetState {
         val total = lineCount.coerceIn(1, 9)
         val usableLyrics = lyrics?.takeIf { expectedTrackKey == null || it.trackKey == expectedTrackKey }
@@ -35,6 +36,7 @@ object WidgetStateReducer {
                 isLoading = isLoading,
                 playbackAvailable = false,
                 themeMode = themeMode,
+                dynamicColor = dynamicColor,
                 trackKey = expectedTrackKey,
             )
         }
@@ -48,6 +50,7 @@ object WidgetStateReducer {
                 isLoading = isLoading,
                 playbackAvailable = true,
                 themeMode = themeMode,
+                dynamicColor = dynamicColor,
                 trackKey = expectedTrackKey,
             )
         }
@@ -69,6 +72,7 @@ object WidgetStateReducer {
                 isLoading = isLoading,
                 playbackAvailable = true,
                 themeMode = themeMode,
+                dynamicColor = dynamicColor,
                 trackKey = expectedTrackKey,
                 lyricsId = usableLyrics.id,
             )
@@ -86,6 +90,7 @@ object WidgetStateReducer {
                 isLoading = isLoading,
                 playbackAvailable = true,
                 themeMode = themeMode,
+                dynamicColor = dynamicColor,
                 trackKey = expectedTrackKey,
                 lyricsId = usableLyrics.id,
             )

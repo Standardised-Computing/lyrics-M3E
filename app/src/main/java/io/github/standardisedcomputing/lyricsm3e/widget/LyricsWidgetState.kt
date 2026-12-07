@@ -27,6 +27,7 @@ data class LyricsWidgetState(
     val isLoading: Boolean = false,
     val playbackAvailable: Boolean = false,
     val themeMode: WidgetThemeMode = WidgetThemeMode.SYSTEM,
+    val dynamicColor: Boolean = true,
     val trackKey: String? = null,
     val lyricsId: String? = null,
 )

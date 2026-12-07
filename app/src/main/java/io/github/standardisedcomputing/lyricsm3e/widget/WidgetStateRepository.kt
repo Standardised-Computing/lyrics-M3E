@@ -165,6 +165,7 @@ class WidgetStateRepository(
             themeMode = prefs.themeMode.toWidgetThemeMode(),
             lineCount = prefs.widgetLineCount,
             expectedTrackKey = track?.let { trackKey(it) },
+            dynamicColor = prefs.dynamicColor,
         )
     }
 
@@ -180,9 +181,11 @@ class WidgetStateRepository(
     }
 
     /**
-     * Delay until the next line boundary, capped so a drifting clock is
-     * re-checked periodically during very long instrumental gaps. Null when
-     * nothing should be scheduled (paused, unsynced, or no lyrics).
+     * Delay until the next line boundary — a single wake-up, however far
+     * away the line is (long instrumental gaps coast). Platform callbacks
+     * (seek/pause/speed/track) re-anchor the clock and restart this job, so
+     * no periodic drift-check wake-ups are needed. Null when nothing should
+     * be scheduled (paused, unsynced, or no lyrics).
      */
     private fun nextBoundaryDelayMs(): Long? {
         val clock = lastClock ?: return null
@@ -200,11 +203,10 @@ class WidgetStateRepository(
         } ?: return null
 
         val remaining = nextStartMs - effectiveMs
-        return remaining.coerceIn(MIN_BOUNDARY_DELAY_MS, MAX_BOUNDARY_DELAY_MS)
+        return remaining.coerceAtLeast(MIN_BOUNDARY_DELAY_MS)
     }
 
     private companion object {
         const val MIN_BOUNDARY_DELAY_MS = 50L
-        const val MAX_BOUNDARY_DELAY_MS = 10_000L
     }
 }

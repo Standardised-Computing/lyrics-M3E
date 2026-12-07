@@ -27,8 +27,11 @@ fun createLyricsHttpClient(
         )
     }
     install(HttpRequestRetry) {
-        maxRetries = 2
-        retryOnServerErrors(2)
+        // One transport retry only; the repository adds its own single retry
+        // for transient failures. Keeps outage behaviour to a few requests
+        // per new track instead of a retry storm (battery/network minimum).
+        maxRetries = 1
+        retryOnServerErrors(1)
         exponentialDelay(baseDelayMs = 500, maxDelayMs = 4_000)
         retryOnExceptionIf { _, cause -> cause is IOException }
     }

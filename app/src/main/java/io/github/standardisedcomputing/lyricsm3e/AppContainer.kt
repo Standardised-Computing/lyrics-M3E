@@ -102,9 +102,26 @@ class AppContainer(context: Context) {
     init {
         widgetStateRepository.start()
         scope.launch {
+            // Persist only material changes (track/play-state/theme): line-only
+            // changes still re-render the widget, but skip the disk write.
+            var lastSavedMaterialKey: String? = null
             WidgetUpdateScheduler.meaningfulUpdates(widgetStateRepository.states)
                 .collect { state ->
-                    widgetSnapshotStore.save(state)
+                    val materialKey = listOf(
+                        state.trackTitle,
+                        state.artist,
+                        state.isPlaying.toString(),
+                        state.hasLyrics.toString(),
+                        state.isLoading.toString(),
+                        state.playbackAvailable.toString(),
+                        state.themeMode.name,
+                        state.dynamicColor.toString(),
+                        state.trackKey,
+                    ).joinToString(separator = "|")
+                    if (materialKey != lastSavedMaterialKey) {
+                        lastSavedMaterialKey = materialKey
+                        widgetSnapshotStore.save(state)
+                    }
                     runCatching { LyricsWidget().updateAll(appContext) }
                 }
         }
