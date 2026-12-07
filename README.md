@@ -12,8 +12,8 @@ service (see `docs/POWER.md`).
 ## Screenshots
 
 Rendered off-screen by Paparazzi vision tests (`ui/ScreenshotTest`, goldens in
-`app/src/test/snapshots`) — regenerate with
-`scripts/gradle-nix.sh :app:recordPaparazziDebug`. The home-screen shot hosts
+`app/src/test/snapshots`) — manage them with `scripts/screenshots.sh`
+(`record` / `verify` / `sync` / `list`, or no subcommand for all three). The home-screen shot hosts
 the real Glance widget RemoteViews (via Glance's preview composition) on a
 simulated launcher background:
 
