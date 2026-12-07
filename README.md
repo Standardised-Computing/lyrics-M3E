@@ -32,8 +32,11 @@ emulator window:
 
 ```bash
 nix develop   # or: direnv allow .  (loads .envrc -> use flake)
-./gradlew testDebugUnitTest lintDebug assembleDebug
+scripts/gradle-nix.sh :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
+
+`scripts/gradle-nix.sh` wraps `./gradlew`, adding the aapt2 override AGP 9
+needs on NixOS (see `docs/DECISIONS.md`).
 
 The flake pins JDK 21 and an Android SDK (platform 36, build-tools 36.0.0)
 and exports `ANDROID_HOME`; Gradle itself comes from the committed wrapper.
