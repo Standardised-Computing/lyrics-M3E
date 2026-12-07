@@ -1,0 +1,20 @@
+# Local planning material and locally installed agent skills
+planning/
+.agents/
+skills-lock.json
+
+# Android / Gradle
+.gradle/
+build/
+*/build/
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Nix
+.nix-direnv/
+result
+result-*
