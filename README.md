@@ -69,6 +69,13 @@ scripts/gradle-nix.sh :app:assembleRelease   # unsigned until a keystore is conf
 CI (`.github/workflows/android.yml`) runs the same commands in the Nix
 shell on every push/PR.
 
+## Debugging
+
+Crashes write local reports (stack trace + breadcrumbs, nothing uploaded)
+under `files/crashes/` on device. Collect them and other diagnostics with
+`scripts/debug.sh` (`info` / `crashes` / `logcat` / `pull`) — see
+`docs/DEBUGGING.md`. Coding agents: start at `AGENTS.md`.
+
 ## Architecture
 
 ```

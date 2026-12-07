@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import androidx.room.Room
 import io.github.standardisedcomputing.lyricsm3e.data.CachePruner
+import io.github.standardisedcomputing.lyricsm3e.diag.CrashReporter
 import io.github.standardisedcomputing.lyricsm3e.data.database.LyricsDatabase
 import io.github.standardisedcomputing.lyricsm3e.data.database.LyricsMigrations
 import io.github.standardisedcomputing.lyricsm3e.data.datastore.DataStorePreferencesRepository
@@ -45,6 +46,9 @@ class AppContainer(context: Context) {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
+    /** Crash diagnostics (docs/DEBUGGING.md); installed before anything else can crash. */
+    val crashReporter: CrashReporter = CrashReporter(appContext).apply { install() }
+
     val database: LyricsDatabase = Room.databaseBuilder(
         appContext,
         LyricsDatabase::class.java,
@@ -62,6 +66,7 @@ class AppContainer(context: Context) {
     val lyricsRepository = LyricsRepository(
         cache = lyricsCache,
         providers = listOf(LrcLibProvider(httpClient)),
+        onDiagnostic = { message -> crashReporter.breadcrumb("lyrics", message) },
     )
 
     private val preferredPlayerPackage: StateFlow<String?> =

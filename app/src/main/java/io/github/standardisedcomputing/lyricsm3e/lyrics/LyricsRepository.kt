@@ -37,6 +37,7 @@ class LyricsRepository(
     private val nowEpochMs: () -> Long = { System.currentTimeMillis() },
     private val maxAttemptsPerProvider: Int = 2,
     private val sleeper: suspend (Long) -> Unit = { delay(it) },
+    private val onDiagnostic: (String) -> Unit = {},
 ) {
     private val lock = Any()
     private val inFlight = mutableMapOf<String, CompletableDeferred<LyricsLookup>>()
@@ -134,6 +135,7 @@ class LyricsRepository(
             } catch (e: DataError.Local) {
                 // Fetched lyrics remain usable this session even if caching failed.
             }
+            onDiagnostic("provider=${provider.id} outcome=found")
             return LyricsLookup.Found(lyrics)
         }
 
@@ -151,9 +153,12 @@ class LyricsRepository(
             // Best-effort negative caching only.
         }
         return if (sawProviderResponse) {
+            onDiagnostic("outcome=not-found")
             LyricsLookup.NotFound
         } else {
-            LyricsLookup.Failed(lastError ?: DataError.Network(IOException("No lyrics providers configured")))
+            val error = lastError ?: DataError.Network(IOException("No lyrics providers configured"))
+            onDiagnostic("outcome=failed error=${describe(error)}")
+            LyricsLookup.Failed(error)
         }
     }
 
@@ -177,6 +182,13 @@ class LyricsRepository(
             sleeper(BASE_BACKOFF_MS shl (attempt - 1))
         }
         return lastResult ?: Result.failure(DataError.Network(IOException("No attempt executed")))
+    }
+
+    private fun describe(error: DataError): String = when (error) {
+        is DataError.Network -> "network"
+        is DataError.Server -> "server-${error.code}"
+        is DataError.Local -> "local"
+        is DataError.NotFound -> "not-found"
     }
 
     private fun isRetryable(error: Throwable): Boolean = when (error) {
