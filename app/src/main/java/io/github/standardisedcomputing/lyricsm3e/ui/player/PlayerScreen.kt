@@ -1,5 +1,6 @@
 package io.github.standardisedcomputing.lyricsm3e.ui.player
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -81,6 +82,33 @@ fun PlayerScreen(viewModel: LyricsPlayerViewModel, modifier: Modifier = Modifier
         }
     }
 
+    PlayerContent(
+        state = state,
+        onTogglePlayPause = viewModel::togglePlayPause,
+        onSkipNext = viewModel::skipNext,
+        onSkipPrevious = viewModel::skipPrevious,
+        onSeekTo = viewModel::seekTo,
+        onRetryLyrics = viewModel::retryLyrics,
+        onOpenNotificationAccessSettings = viewModel::openNotificationAccessSettings,
+        onUserScrolled = viewModel::onUserScrolled,
+        onReturnToCurrentLyric = viewModel::returnToCurrentLyric,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun PlayerContent(
+    state: PlayerUiState,
+    onTogglePlayPause: () -> Unit,
+    onSkipNext: () -> Unit,
+    onSkipPrevious: () -> Unit,
+    onSeekTo: (Long) -> Unit,
+    onRetryLyrics: () -> Unit,
+    onOpenNotificationAccessSettings: () -> Unit,
+    onUserScrolled: () -> Unit,
+    onReturnToCurrentLyric: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val listState = rememberLazyListState()
     var autoScrolling by remember { mutableStateOf(false) }
     var scrubbing by remember { mutableStateOf<Float?>(null) }
@@ -100,12 +128,16 @@ fun PlayerScreen(viewModel: LyricsPlayerViewModel, modifier: Modifier = Modifier
     LaunchedEffect(listState) {
         snapshotFlow { listState.isScrollInProgress }.collect { scrolling ->
             if (scrolling && !autoScrolling) {
-                viewModel.onUserScrolled()
+                onUserScrolled()
             }
         }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
         Column(modifier = Modifier.fillMaxSize()) {
             state.trackTitle?.let { title ->
                 Column(
@@ -165,7 +197,7 @@ fun PlayerScreen(viewModel: LyricsPlayerViewModel, modifier: Modifier = Modifier
                                 style = MaterialTheme.typography.bodyMedium,
                                 textAlign = TextAlign.Center,
                             )
-                            Button(onClick = { viewModel.openNotificationAccessSettings() }) {
+                            Button(onClick = { onOpenNotificationAccessSettings() }) {
                                 Text(text = "Grant notification access")
                             }
                         }
@@ -227,7 +259,7 @@ fun PlayerScreen(viewModel: LyricsPlayerViewModel, modifier: Modifier = Modifier
                                     textAlign = TextAlign.Center,
                                 )
                             }
-                            OutlinedButton(onClick = { viewModel.retryLyrics() }) {
+                            OutlinedButton(onClick = { onRetryLyrics() }) {
                                 Text(text = "Retry")
                             }
                         }
@@ -275,7 +307,7 @@ fun PlayerScreen(viewModel: LyricsPlayerViewModel, modifier: Modifier = Modifier
                         onValueChange = { scrubbing = it },
                         onValueChangeFinished = {
                             scrubbing?.let { scrub ->
-                                viewModel.seekTo((scrub * sliderDurationMs).toLong())
+                                onSeekTo((scrub * sliderDurationMs).toLong())
                             }
                             scrubbing = null
                         },
@@ -308,7 +340,7 @@ fun PlayerScreen(viewModel: LyricsPlayerViewModel, modifier: Modifier = Modifier
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(
-                    onClick = { viewModel.skipPrevious() },
+                    onClick = { onSkipPrevious() },
                     enabled = state.playbackAvailable,
                 ) {
                     Icon(
@@ -317,7 +349,7 @@ fun PlayerScreen(viewModel: LyricsPlayerViewModel, modifier: Modifier = Modifier
                     )
                 }
                 FilledIconButton(
-                    onClick = { viewModel.togglePlayPause() },
+                    onClick = { onTogglePlayPause() },
                     enabled = state.playbackAvailable,
                 ) {
                     if (state.isPlaying) {
@@ -333,7 +365,7 @@ fun PlayerScreen(viewModel: LyricsPlayerViewModel, modifier: Modifier = Modifier
                     }
                 }
                 IconButton(
-                    onClick = { viewModel.skipNext() },
+                    onClick = { onSkipNext() },
                     enabled = state.playbackAvailable,
                 ) {
                     Icon(
@@ -346,7 +378,7 @@ fun PlayerScreen(viewModel: LyricsPlayerViewModel, modifier: Modifier = Modifier
 
         if (!state.autoFollow && state.activeIndex >= 0) {
             FilledTonalButton(
-                onClick = { viewModel.returnToCurrentLyric() },
+                onClick = { onReturnToCurrentLyric() },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 132.dp),

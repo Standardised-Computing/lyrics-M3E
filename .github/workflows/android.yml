@@ -20,7 +20,7 @@ jobs:
       - name: Unit tests, lint, debug + release builds
         run: |
           nix develop --command bash -c \
-            'scripts/gradle-nix.sh :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease --console=plain'
+            'scripts/gradle-nix.sh :app:testDebugUnitTest :app:verifyPaparazziDebug :app:lintDebug :app:assembleDebug :app:assembleRelease --console=plain'
 
       - name: Power audit
         run: nix develop --command ./scripts/audit-power.sh

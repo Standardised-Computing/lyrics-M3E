@@ -1,5 +1,6 @@
 package io.github.standardisedcomputing.lyricsm3e.ui.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -134,7 +135,11 @@ fun SettingsScreen(
     val dynamicColorEnabled = prefs.themeMode == AppThemeMode.SYSTEM ||
         prefs.themeMode == AppThemeMode.DYNAMIC
 
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

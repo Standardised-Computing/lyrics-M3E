@@ -3,6 +3,12 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.paparazzi)
+}
+
+// Paparazzi 2.0.0-alpha05.x on Gradle 9: avoid its HTML-report integration (cashapp/paparazzi#2111).
+tasks.withType<Test>().configureEach {
+    reports.html.required = false
 }
 
 android {
@@ -87,4 +93,5 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.room.testing)
     testImplementation(libs.ktor.client.mock)
+    testImplementation(libs.paparazzi)
 }

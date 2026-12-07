@@ -9,6 +9,18 @@ analytics — and battery is a design constraint, not an afterthought:
 event-driven updates only, no polling, no wakelocks, no foreground
 service (see `docs/POWER.md`).
 
+## Screenshots
+
+Rendered off-screen by Paparazzi vision tests (`ui/ScreenshotTest`, goldens in
+`app/src/test/snapshots`) — regenerate with
+`scripts/gradle-nix.sh :app:recordPaparazziDebug`:
+
+| Player (dark, word highlighting) | Onboarding |
+| --- | --- |
+| <img src="docs/screenshots/player.png" width="260" alt="Full-screen player showing karaoke lyrics with the active line and current word highlighted"> | <img src="docs/screenshots/onboarding.png" width="260" alt="Onboarding screen explaining notification-listener access"> |
+| Settings | No-access empty state |
+| <img src="docs/screenshots/settings.png" width="260" alt="Settings screen with appearance, lyrics and privacy sections"> | <img src="docs/screenshots/player-no-access.png" width="260" alt="Player empty state prompting to grant notification access"> |
+
 ## Features
 
 - **Home-screen widget** (small/medium/large): previous/current/next lines
