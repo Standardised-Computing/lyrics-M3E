@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Lyrics M3E</string>
+    <string name="notification_listener_label">Lyrics M3E playback detection</string>
 </resources>
