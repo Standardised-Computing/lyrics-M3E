@@ -139,13 +139,12 @@ class WidgetStateRepository(
                 if (currentKey == trackKey(track)) {
                     currentLyrics = (lookup as? LyricsLookup.Found)?.lyrics
                     synchronizer.setLyrics(currentLyrics)
+                    isLoadingLyrics = false
                     publish()
                     restartBoundaryJob()
                 }
             } catch (e: CancellationException) {
                 throw e
-            } finally {
-                isLoadingLyrics = false
             }
         }
     }

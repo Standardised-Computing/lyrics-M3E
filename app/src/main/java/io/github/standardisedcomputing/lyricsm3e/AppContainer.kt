@@ -58,7 +58,7 @@ class AppContainer(context: Context) {
         userAgent = "LyricsM3E/0.1.0 (Android; io.github.standardisedcomputing.lyricsm3e)",
     )
 
-    private val lyricsRepository = LyricsRepository(
+    val lyricsRepository = LyricsRepository(
         cache = lyricsCache,
         providers = listOf(LrcLibProvider(httpClient)),
     )

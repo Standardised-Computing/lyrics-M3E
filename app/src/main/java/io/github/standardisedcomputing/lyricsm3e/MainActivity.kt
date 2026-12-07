@@ -3,10 +3,12 @@ package io.github.standardisedcomputing.lyricsm3e
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.standardisedcomputing.lyricsm3e.data.datastore.AppPreferences
+import io.github.standardisedcomputing.lyricsm3e.ui.player.LyricsPlayerViewModel
+import io.github.standardisedcomputing.lyricsm3e.ui.player.PlayerScreen
 import io.github.standardisedcomputing.lyricsm3e.ui.theme.LyricsM3ETheme
 
 class MainActivity : ComponentActivity() {
@@ -22,7 +24,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             val prefs by preferences.collectAsStateWithLifecycle(initialValue = AppPreferences())
             LyricsM3ETheme(themeMode = prefs.themeMode, dynamicColor = prefs.dynamicColor) {
-                Text(text = "lyrics-M3E")
+                val playerViewModel: LyricsPlayerViewModel = viewModel()
+                PlayerScreen(viewModel = playerViewModel)
             }
         }
     }
