@@ -1,11 +1,7 @@
 package io.github.standardisedcomputing.lyricsm3e.playback
 
-import android.content.ComponentName
 import android.service.notification.NotificationListenerService
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import io.github.standardisedcomputing.lyricsm3e.appContainer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,16 +18,13 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 class PlaybackNotificationListenerService : NotificationListenerService() {
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var repository: MediaSessionRepository? = null
 
     override fun onCreate() {
         super.onCreate()
-        repository = MediaSessionRepository(
-            context = applicationContext,
-            listenerComponent = ComponentName(this, PlaybackNotificationListenerService::class.java),
-            scope = scope,
-        )
+        // The application container owns the repository (and its scope); this
+        // service only start/stops it with the listener connection.
+        repository = appContainer().mediaSessionRepository
     }
 
     override fun onListenerConnected() {
@@ -55,7 +48,6 @@ class PlaybackNotificationListenerService : NotificationListenerService() {
         repository = null
         currentRepository.value = null
         _connected.value = false
-        scope.cancel()
         super.onDestroy()
     }
 

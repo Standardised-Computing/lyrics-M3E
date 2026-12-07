@@ -2,4 +2,6 @@
 <resources>
     <string name="app_name">Lyrics M3E</string>
     <string name="notification_listener_label">Lyrics M3E playback detection</string>
+    <string name="widget_description">Karaoke lyrics for the currently playing track</string>
+    <string name="widget_initial_text">Lyrics M3E</string>
 </resources>
