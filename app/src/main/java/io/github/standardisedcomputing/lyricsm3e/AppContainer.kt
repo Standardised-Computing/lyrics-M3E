@@ -2,6 +2,7 @@ package io.github.standardisedcomputing.lyricsm3e
 
 import android.content.ComponentName
 import android.content.Context
+import android.util.Log
 import androidx.room.Room
 import io.github.standardisedcomputing.lyricsm3e.data.CachePruner
 import io.github.standardisedcomputing.lyricsm3e.diag.CrashReporter
@@ -18,14 +19,17 @@ import io.github.standardisedcomputing.lyricsm3e.playback.PlaybackController
 import io.github.standardisedcomputing.lyricsm3e.playback.PlaybackNotificationListenerService
 import io.github.standardisedcomputing.lyricsm3e.playback.model.PlaybackSnapshot
 import io.github.standardisedcomputing.lyricsm3e.widget.LyricsWidget
+import io.github.standardisedcomputing.lyricsm3e.widget.LyricsWidgetState
 import io.github.standardisedcomputing.lyricsm3e.widget.WidgetConfigurationRepository
 import io.github.standardisedcomputing.lyricsm3e.widget.WidgetSnapshotStore
 import io.github.standardisedcomputing.lyricsm3e.widget.WidgetStateRepository
 import io.github.standardisedcomputing.lyricsm3e.widget.WidgetUpdateScheduler
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import androidx.glance.appwidget.updateAll
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.StateFlow
@@ -109,31 +113,40 @@ class AppContainer(context: Context) {
         scope.launch { CachePruner(appContext, lyricsCache).maybePrune() }
         widgetStateRepository.start()
         scope.launch {
-            // Persist only material changes (track/play-state/theme): line-only
-            // changes still re-render the widget, but skip the disk write.
-            var lastSavedMaterialKey: String? = null
-            WidgetUpdateScheduler.meaningfulUpdates(widgetStateRepository.states)
-                .collect { state ->
-                    val materialKey = listOf(
-                        state.trackTitle,
-                        state.artist,
-                        state.isPlaying.toString(),
-                        state.hasLyrics.toString(),
-                        state.isLoading.toString(),
-                        state.playbackAvailable.toString(),
-                        state.themeMode.name,
-                        state.dynamicColor.toString(),
-                        state.trackKey,
-                    ).joinToString(separator = "|")
-                    if (materialKey != lastSavedMaterialKey) {
-                        lastSavedMaterialKey = materialKey
-                        widgetSnapshotStore.save(state)
-                    }
-                    runCatching { LyricsWidget().updateAll(appContext) }
-                }
+            publishWidgetUpdates(
+                updates = WidgetUpdateScheduler.meaningfulUpdates(widgetStateRepository.states),
+                snapshotStore = widgetSnapshotStore,
+                updateWidgets = { LyricsWidget().updateAll(appContext) },
+            )
         }
     }
 }
+
+/**
+ * Persists every meaningful update before rendering it. A snapshot save
+ * failure must not block the render attempt, and a render failure must not
+ * crash the collector.
+ */
+internal suspend fun publishWidgetUpdates(
+    updates: Flow<LyricsWidgetState>,
+    snapshotStore: WidgetSnapshotStore,
+    updateWidgets: suspend () -> Unit,
+) {
+    updates.collect { state ->
+        runCatching { snapshotStore.save(state) }
+            .onFailure { error ->
+                if (error is CancellationException) throw error
+                Log.w(TAG, "Widget snapshot save failed", error)
+            }
+        runCatching { updateWidgets() }
+            .onFailure { error ->
+                if (error is CancellationException) throw error
+                Log.w(TAG, "Widget update failed", error)
+            }
+    }
+}
+
+private const val TAG = "AppContainer"
 
 class LyricsApplication : android.app.Application() {
     lateinit var container: AppContainer

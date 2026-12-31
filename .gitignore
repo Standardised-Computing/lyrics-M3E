@@ -16,5 +16,5 @@ captures/
 
 # Nix
 .nix-direnv/
-result
-result-*
+/result/
+/result-*

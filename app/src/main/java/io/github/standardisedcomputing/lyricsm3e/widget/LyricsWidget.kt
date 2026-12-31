@@ -85,8 +85,10 @@ class LyricsWidget : GlanceAppWidget() {
     ) {
         // Resilient cast: Studio/Paparazzi previews run without LyricsApplication.
         val container = (context.applicationContext as? LyricsApplication)?.container
-        val state = previewState ?: container?.widgetSnapshotStore?.load() ?: LyricsWidgetState()
-        val config = container?.widgetConfigurationRepository?.get(widgetId) ?: WidgetConfig(widgetId)
+        val state = previewState ?: runCatching { container?.widgetSnapshotStore?.load() }
+            .getOrNull() ?: LyricsWidgetState()
+        val config = runCatching { container?.widgetConfigurationRepository?.get(widgetId) }
+            .getOrNull() ?: WidgetConfig(widgetId)
         val systemInDark = (context.resources.configuration.uiMode and
             Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         // A per-widget explicit theme overrides the app-wide preference.
@@ -190,13 +192,13 @@ internal fun WidgetContent(
                     )
                 }
                 Text(
-                    text = model.currentLine ?: state.nextLines.firstOrNull().orEmpty(),
+                    text = model.currentLine?.takeIf { it.isNotBlank() } ?: "♪",
                     style = TextStyle(
                         color = activeLyricColor,
                         fontSize = (19 * textScale).sp,
                         fontWeight = FontWeight.Bold,
                     ),
-                    maxLines = 2,
+                    maxLines = if (model.sizeClass == WidgetSizeClass.SMALL) 1 else 2,
                 )
                 model.nextLines.forEach { line ->
                     Text(

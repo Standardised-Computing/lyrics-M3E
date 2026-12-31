@@ -33,32 +33,59 @@ object WidgetLayoutModelFactory {
     fun modelFor(
         state: LyricsWidgetState,
         sizeClass: WidgetSizeClass,
-    ): WidgetLayoutModel = when (sizeClass) {
-        WidgetSizeClass.SMALL -> WidgetLayoutModel(
-            sizeClass = sizeClass,
-            previousLines = emptyList(),
-            currentLine = state.currentLine ?: state.nextLines.firstOrNull(),
-            nextLines = emptyList(),
-            showTrackHeader = state.trackTitle != null,
-            showFullControls = false,
-        )
+    ): WidgetLayoutModel {
+        val previous = state.previousLines.filter { it.isNotBlank() }
+        val next = state.nextLines.filter { it.isNotBlank() }
+        val stateCurrent = state.currentLine?.takeIf { it.isNotBlank() }
 
-        WidgetSizeClass.MEDIUM -> WidgetLayoutModel(
-            sizeClass = sizeClass,
-            previousLines = state.previousLines.takeLast(1),
-            currentLine = state.currentLine,
-            nextLines = state.nextLines.take(1),
-            showTrackHeader = true,
-            showFullControls = true,
-        )
+        val currentLine: String?
+        val resolvedPrevious: List<String>
+        val resolvedNext: List<String>
+        if (stateCurrent != null) {
+            currentLine = stateCurrent
+            resolvedPrevious = previous
+            resolvedNext = next
+        } else if (next.isNotEmpty()) {
+            currentLine = next.first()
+            resolvedPrevious = previous
+            resolvedNext = next.drop(1)
+        } else if (previous.isNotEmpty()) {
+            currentLine = previous.last()
+            resolvedPrevious = previous.dropLast(1)
+            resolvedNext = emptyList()
+        } else {
+            currentLine = null
+            resolvedPrevious = emptyList()
+            resolvedNext = emptyList()
+        }
 
-        WidgetSizeClass.LARGE -> WidgetLayoutModel(
-            sizeClass = sizeClass,
-            previousLines = state.previousLines.takeLast(2),
-            currentLine = state.currentLine,
-            nextLines = state.nextLines.take(2),
-            showTrackHeader = true,
-            showFullControls = true,
-        )
+        return when (sizeClass) {
+            WidgetSizeClass.SMALL -> WidgetLayoutModel(
+                sizeClass = sizeClass,
+                previousLines = emptyList(),
+                currentLine = currentLine,
+                nextLines = emptyList(),
+                showTrackHeader = false,
+                showFullControls = false,
+            )
+
+            WidgetSizeClass.MEDIUM -> WidgetLayoutModel(
+                sizeClass = sizeClass,
+                previousLines = resolvedPrevious.takeLast(1),
+                currentLine = currentLine,
+                nextLines = resolvedNext.take(1),
+                showTrackHeader = true,
+                showFullControls = true,
+            )
+
+            WidgetSizeClass.LARGE -> WidgetLayoutModel(
+                sizeClass = sizeClass,
+                previousLines = resolvedPrevious.takeLast(2),
+                currentLine = currentLine,
+                nextLines = resolvedNext.take(2),
+                showTrackHeader = true,
+                showFullControls = true,
+            )
+        }
     }
 }

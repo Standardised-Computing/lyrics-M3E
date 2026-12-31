@@ -127,6 +127,81 @@ class WidgetStateTest {
     }
 
     @Test
+    fun `blank current line falls back to next non-blank line without duplication`() {
+        val state = LyricsWidgetState(
+            previousLines = listOf("prev"),
+            currentLine = "",
+            nextLines = listOf("", "next 1", "next 2", "next 3"),
+        )
+        val medium = WidgetLayoutModelFactory.modelFor(state, WidgetSizeClass.MEDIUM)
+        assertEquals("next 1", medium.currentLine)
+        assertEquals(listOf("prev"), medium.previousLines)
+        assertEquals(listOf("next 2"), medium.nextLines)
+        assertFalse(medium.nextLines.contains(medium.currentLine))
+
+        val large = WidgetLayoutModelFactory.modelFor(state, WidgetSizeClass.LARGE)
+        assertEquals("next 1", large.currentLine)
+        assertEquals(listOf("next 2", "next 3"), large.nextLines)
+    }
+
+    @Test
+    fun `blank lines are filtered from previous and next lines`() {
+        val state = LyricsWidgetState(
+            previousLines = listOf("p1", "", "  ", "p2", "p3"),
+            currentLine = "cur",
+            nextLines = listOf("", "n1", "   ", "n2", "n3"),
+        )
+        val medium = WidgetLayoutModelFactory.modelFor(state, WidgetSizeClass.MEDIUM)
+        assertEquals(listOf("p3"), medium.previousLines)
+        assertEquals(listOf("n1"), medium.nextLines)
+
+        val large = WidgetLayoutModelFactory.modelFor(state, WidgetSizeClass.LARGE)
+        assertEquals(listOf("p2", "p3"), large.previousLines)
+        assertEquals(listOf("n1", "n2"), large.nextLines)
+    }
+
+    @Test
+    fun `null current line yields non-blank small current without duplication`() {
+        val state = LyricsWidgetState(
+            previousLines = emptyList(),
+            currentLine = null,
+            nextLines = listOf("", "opening", "second"),
+            trackTitle = "Song",
+        )
+        val small = WidgetLayoutModelFactory.modelFor(state, WidgetSizeClass.SMALL)
+        assertEquals("opening", small.currentLine)
+        assertTrue(small.previousLines.isEmpty())
+        assertTrue(small.nextLines.isEmpty())
+
+        val medium = WidgetLayoutModelFactory.modelFor(state, WidgetSizeClass.MEDIUM)
+        assertEquals("opening", medium.currentLine)
+        assertEquals(listOf("second"), medium.nextLines)
+        assertFalse(medium.nextLines.contains(medium.currentLine))
+    }
+
+    @Test
+    fun `blank current line with blank next lines falls back to previous line`() {
+        val state = LyricsWidgetState(
+            previousLines = listOf("prev 1", "", "prev 2"),
+            currentLine = "   ",
+            nextLines = listOf("", " "),
+        )
+        val large = WidgetLayoutModelFactory.modelFor(state, WidgetSizeClass.LARGE)
+        assertEquals("prev 2", large.currentLine)
+        assertEquals(listOf("prev 1"), large.previousLines)
+        assertTrue(large.nextLines.isEmpty())
+    }
+
+    @Test
+    fun `small model hides track header`() {
+        val state = LyricsWidgetState(currentLine = "line", trackTitle = "Song")
+        val small = WidgetLayoutModelFactory.modelFor(state, WidgetSizeClass.SMALL)
+        assertFalse(small.showTrackHeader)
+        assertFalse(small.showFullControls)
+        assertTrue(WidgetLayoutModelFactory.modelFor(state, WidgetSizeClass.MEDIUM).showTrackHeader)
+    }
+
+    @Test
     fun `scheduler deduplicates and coalesces bursts`() = runTest {
         val a = LyricsWidgetState(currentLine = "a")
         val b = LyricsWidgetState(currentLine = "b")
